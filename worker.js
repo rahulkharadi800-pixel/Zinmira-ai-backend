@@ -1,4 +1,5 @@
 
+
 export default {
   async fetch(request, env) {
     const corsHeaders = {
@@ -15,37 +16,78 @@ export default {
       return Response.json({
         app: "ZINMIRA AI",
         status: "Online",
-        message: "Backend is running successfully"
+        message: "Gemini AI Backend is ready"
       }, { headers: corsHeaders });
     }
 
     if (request.method !== "POST") {
-      return new Response("Method Not Allowed", {
-        status: 405,
-        headers: corsHeaders
-      });
+      return Response.json(
+        { error: "Method Not Allowed" },
+        { status: 405, headers: corsHeaders }
+      );
     }
 
     try {
-      const { prompt } = await request.json();
+      if (!env.GEMINI_API_KEY) {
+        throw new Error("Gemini API key is missing");
+      }
 
-      if (!prompt) {
+      const body = await request.json();
+      const prompt = body.prompt;
+
+      if (!prompt || typeof prompt !== "string") {
+        return Response.json(
+          { ok: false, error: "Please enter a prompt" },
+          { status: 400, headers: corsHeaders }
+        );
+      }
+
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": env.GEMINI_API_KEY
+          },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{ text: prompt }]
+            }]
+          })
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
         return Response.json({
           ok: false,
-          error: "prompt is required"
-        }, { status: 400, headers: corsHeaders });
+          error: data.error?.message || "Gemini API error"
+        }, {
+          status: 502,
+          headers: corsHeaders
+        });
       }
+
+      const reply =
+        data.candidates?.[0]?.content?.parts
+          ?.map(part => part.text || "")
+          .join("") || "No reply received";
 
       return Response.json({
         ok: true,
-        reply: `Received: ${prompt}`
+        reply: reply
       }, { headers: corsHeaders });
 
-    } catch {
+    } catch (error) {
       return Response.json({
         ok: false,
-        error: "Invalid JSON"
-      }, { status: 400, headers: corsHeaders });
+        error: error.message || "Server error"
+      }, {
+        status: 500,
+        headers: corsHeaders
+      });
     }
-  },
+  }
 };
