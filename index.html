@@ -1,1 +1,112 @@
 
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZINMIRA AI</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #eef3ff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
+    .app {
+      width: 92%;
+      max-width: 500px;
+      background: white;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 5px 25px #ccd5e8;
+    }
+    h2 { color: #155eef; text-align: center; }
+    #chat {
+      height: 350px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .msg { margin: 12px 0; line-height: 1.5; }
+    input {
+      box-sizing: border-box;
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #aaa;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+    button {
+      width: 100%;
+      padding: 14px;
+      margin-top: 10px;
+      background: #155eef;
+      color: white;
+      border: 0;
+      border-radius: 10px;
+      font-size: 16px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h2>ZINMIRA AI</h2>
+    <div id="chat">
+      <div class="msg"><b>ZINMIRA AI:</b> Hello! Hu tamari AI Assistant chu. 😊</div>
+    </div>
+    <input id="prompt" placeholder="Ask me anything..." />
+    <button onclick="sendMessage()">Send Message</button>
+  </div>
+
+  <script>
+    async function sendMessage() {
+      const input = document.getElementById("prompt");
+      const chat = document.getElementById("chat");
+      const prompt = input.value.trim();
+
+      if (!prompt) return;
+
+      chat.innerHTML += `<div class="msg"><b>You:</b> ${escapeHTML(prompt)}</div>`;
+      input.value = "";
+
+      const loading = document.createElement("div");
+      loading.className = "msg";
+      loading.textContent = "ZINMIRA AI is thinking...";
+      chat.appendChild(loading);
+      chat.scrollTop = chat.scrollHeight;
+
+      try {
+        const response = await fetch(
+          "https://zinmira-ai-backend.rahulkharadi800.workers.dev",
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ prompt })
+          }
+        );
+
+        const data = await response.json();
+        loading.textContent = data.reply || data.error || "No reply received";
+
+      } catch (error) {
+        loading.textContent = "Connection error. Please try again.";
+      }
+
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function escapeHTML(text) {
+      return text.replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;",
+        '"': "&quot;", "'": "&#39;"
+      })[c]);
+    }
+  </script>
+</body>
+</html>
